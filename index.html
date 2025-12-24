@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Walking Beside You</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Georgia', serif;
+    user-select:none;
+}
+
+body{
+    height:100vh;
+    overflow:hidden;
+    transition: background 1s ease;
+}
+
+/* Seasons */
+body.spring { background: linear-gradient(#c8f7c5, #ffffff); }
+body.summer { background: linear-gradient(#ffe259, #ffa751); }
+body.autumn { background: linear-gradient(#ff9966, #ff5e62); }
+body.winter { background: linear-gradient(#83a4d4, #b6fbff); }
+
+.container{
+    width:100%;
+    height:100%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:15px;
+}
+
+.page{
+    width:100%;
+    max-width:420px;
+    min-height:300px;
+    background:white;
+    border-radius:22px;
+    padding:28px 22px;
+    text-align:center;
+    font-size:1.05rem;
+    line-height:1.65;
+    box-shadow:0 20px 45px rgba(0,0,0,0.25);
+    position:relative;
+    transition: transform 0.35s ease;
+}
+
+.front-flower{
+    position:absolute;
+    bottom:-28px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:42px;
+}
+
+.cursor{
+    display:inline-block;
+    width:2px;
+    height:18px;
+    background:black;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink{
+    50%{opacity:0;}
+}
+
+.fall{
+    position:absolute;
+    top:-40px;
+    font-size:22px;
+    animation: fall linear forwards;
+    opacity:0.8;
+    pointer-events:none;
+}
+
+@keyframes fall{
+    to{
+        transform: translateY(110vh) rotate(360deg);
+        opacity:0;
+    }
+}
+
+.hint{
+    position:absolute;
+    bottom:15px;
+    width:100%;
+    text-align:center;
+    font-size:12px;
+    opacity:0.6;
+}
+</style>
+</head>
+
+<body class="spring">
+
+<div class="container">
+    <div class="page" id="page">
+        <div id="text"></div><span class="cursor"></span>
+        <div class="front-flower" id="frontFlower">🌸</div>
+    </div>
+</div>
+
+<div class="hint">Swipe left or right</div>
+
+<script>
+/* START + POEM + END SLIDES */
+const pages = [
+`This is something I made,
+just for you.
+
+Read it slowly.
+Swipe gently.`,
+
+`When I walk with you,
+I choose the other side of the road,
+Not because I am afraid,
+But because I want the world
+To touch me first, not you.`,
+
+`I watch every step you take,
+Every small smile you don’t notice.
+If pain ever comes looking for us,
+Let it find my shoulder before yours.`,
+
+`I don’t promise a perfect life,
+Or roads without storms,
+But I promise this—
+You will never walk alone.`,
+
+`If darkness tries to follow you,
+I’ll stand between you and the night.
+If your heart feels tired,
+Mine will beat a little stronger for both of us.`,
+
+`Loving you is not loud,
+It’s quiet, steady, and true.
+It’s in the way I walk closer to danger,
+Just to keep you safe.`,
+
+`And even if you never see it,
+Every step I take on the outer side,
+Is my silent way of saying—
+“I care for you more than myself.”`,
+
+`That’s the end.
+
+But my care for you
+doesn’t end here.`
+];
+
+const seasons = ["spring","summer","autumn","winter"];
+const emojis = ["🌸","🌻","🍁","❄️"];
+
+let index = 0;
+let startX = 0;
+let deltaX = 0;
+let dragging = false;
+let typingInterval;
+
+const page = document.getElementById("page");
+const textBox = document.getElementById("text");
+const frontFlower = document.getElementById("frontFlower");
+
+/* Typing effect */
+function typeText(text){
+    clearInterval(typingInterval);
+    textBox.innerHTML = "";
+    let i = 0;
+    typingInterval = setInterval(()=>{
+        if(i < text.length){
+            textBox.innerHTML += text[i] === "\n" ? "<br>" : text[i];
+            i++;
+        } else clearInterval(typingInterval);
+    }, 35);
+}
+
+/* Update slide */
+function updatePage(){
+    document.body.className = seasons[index % 4];
+    frontFlower.textContent = emojis[index % 4];
+    typeText(pages[index]);
+}
+
+/* Falling elements */
+function createFall(){
+    const el = document.createElement("div");
+    el.className = "fall";
+    el.textContent = emojis[index % 4];
+    el.style.left = Math.random() * window.innerWidth + "px";
+    el.style.animationDuration = (3 + Math.random()*4) + "s";
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 7000);
+}
+setInterval(createFall, 500);
+
+/* Drag / Swipe */
+function start(x){
+    dragging = true;
+    startX = x;
+    page.style.transition = "none";
+}
+
+function move(x){
+    if(!dragging) return;
+    deltaX = x - startX;
+    page.style.transform = `translateX(${deltaX}px) rotate(${deltaX/35}deg)`;
+}
+
+function end(){
+    if(!dragging) return;
+    dragging = false;
+    page.style.transition = "transform 0.4s ease";
+
+    if(Math.abs(deltaX) > 100){
+        if(index < pages.length - 1){
+            index++;
+            updatePage();
+        }
+    }
+
+    page.style.transform = "translateX(0) rotate(0)";
+    deltaX = 0;
+}
+
+/* Mouse */
+page.addEventListener("mousedown", e => start(e.clientX));
+window.addEventListener("mousemove", e => move(e.clientX));
+window.addEventListener("mouseup", end);
+
+/* Touch */
+page.addEventListener("touchstart", e => start(e.touches[0].clientX));
+page.addEventListener("touchmove", e => move(e.touches[0].clientX));
+page.addEventListener("touchend", end);
+
+updatePage();
+</script>
+
+</body>
+</html>
